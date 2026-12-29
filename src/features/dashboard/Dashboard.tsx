@@ -1,8 +1,10 @@
 import clsx from 'clsx'
 import { useMemo, useState } from 'react'
+import { UnitToggle } from '../../components/UnitToggle'
 import { MONTH_FULL_LABELS, formatDateMedium, formatDayMonth } from '../../lib/dates'
 import { formatDistance, formatDurationLong, formatElevation, formatNumber } from '../../lib/format'
-import type { ActivityType, UnitSystem } from '../../lib/schema'
+import type { ActivityType } from '../../lib/schema'
+import { TYPE_BAR_CLASS, TYPE_ORDER, TYPE_TEXT_CLASS } from '../../lib/sportStyle'
 import {
   availableYears,
   biggestMonth,
@@ -15,39 +17,6 @@ import {
   topActivities,
 } from '../../lib/stats'
 import { useActivities } from '../../state/activitiesContext'
-
-const TYPE_ORDER: ActivityType[] = [
-  'Run',
-  'Ride',
-  'Swim',
-  'Hike',
-  'Walk',
-  'Strength',
-  'Yoga',
-  'Other',
-]
-
-const TYPE_BAR_CLASS: Record<ActivityType, string> = {
-  Run: 'bg-leaf-400',
-  Ride: 'bg-azure-400',
-  Swim: 'bg-aqua-400',
-  Hike: 'bg-leaf-500',
-  Walk: 'bg-aqua-500',
-  Strength: 'bg-azure-500',
-  Yoga: 'bg-fuchsia-400',
-  Other: 'bg-slate-400',
-}
-
-const TYPE_TEXT_CLASS: Record<ActivityType, string> = {
-  Run: 'text-leaf-400',
-  Ride: 'text-azure-400',
-  Swim: 'text-aqua-400',
-  Hike: 'text-leaf-500',
-  Walk: 'text-aqua-500',
-  Strength: 'text-azure-500',
-  Yoga: 'text-fuchsia-400',
-  Other: 'text-slate-400',
-}
 
 const SOURCE_LABELS = {
   garmin: 'Garmin Connect',
@@ -76,31 +45,12 @@ function SourceBadge({ source }: { source: 'garmin' | 'strava' | 'unknown' }) {
   )
 }
 
-function UnitToggle({ units, onChange }: { units: UnitSystem; onChange(units: UnitSystem): void }) {
-  return (
-    <fieldset
-      aria-label="Display units"
-      className="m-0 inline-flex min-w-0 rounded-xl border border-white/10 bg-white/5 p-1"
-    >
-      {(['metric', 'imperial'] as const).map((option) => (
-        <button
-          key={option}
-          type="button"
-          aria-pressed={units === option}
-          onClick={() => onChange(option)}
-          className={clsx(
-            'rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf-400',
-            units === option ? 'bg-white/15 text-white' : 'text-slate-400 hover:text-slate-200',
-          )}
-        >
-          {option === 'metric' ? 'Metric' : 'Imperial'}
-        </button>
-      ))}
-    </fieldset>
-  )
+export interface DashboardProps {
+  /** Open the story deck for the given year (the latest year when "All time" is selected). */
+  onOpenStory(year: number): void
 }
 
-export function Dashboard() {
+export function Dashboard({ onOpenStory }: DashboardProps) {
   const { result, isDemo, displayUnits, setDisplayUnits, clear } = useActivities()
   const activities = useMemo(() => result?.activities ?? [], [result])
   const years = useMemo(() => availableYears(activities), [activities])
@@ -216,7 +166,14 @@ export function Dashboard() {
               </span>
             ) : null}
           </div>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onOpenStory(effectiveYear === 'all' ? (years[0] ?? 0) : effectiveYear)}
+              className="rounded-xl bg-linear-to-r from-leaf-500 via-aqua-500 to-azure-500 px-3.5 py-1.5 text-xs font-semibold text-ink-950 shadow-lg shadow-aqua-500/20 transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf-400"
+            >
+              Play story
+            </button>
             <UnitToggle units={units} onChange={setDisplayUnits} />
             <button
               type="button"
