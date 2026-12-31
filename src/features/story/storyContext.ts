@@ -22,6 +22,8 @@ export interface StorySlide {
   id: string
   /** Short label used by progress dots, screen readers and tests. */
   label: string
+  /** How long this slide stays on screen in auto-play; 0 disables auto-advance. */
+  autoplayMs: number
   /** Data-dependent slides opt out here when their required fields are missing. */
   isAvailable(context: StoryContext): boolean
   Component: ComponentType<SlideProps>

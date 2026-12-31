@@ -1,11 +1,120 @@
 import clsx from 'clsx'
 import { motion, useReducedMotion } from 'motion/react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { UnitToggle } from '../../components/UnitToggle'
 import { availableYears, filterActivities } from '../../lib/stats'
 import { useActivities } from '../../state/activitiesContext'
 import { availableSlides } from './slides'
 import type { StoryContext } from './storyContext'
+
+/** Extra time added to the current slide for each interactive-element click. */
+const INTERACTION_EXTENSION_MS = 5_000
+
+const AUTOPLAY_CONTROL_SELECTOR = '[data-autoplay-control]'
+
+const INTERACTIVE_SELECTOR = [
+  'a[href]',
+  'button',
+  'input',
+  'label',
+  'select',
+  'summary',
+  'textarea',
+  '[contenteditable="true"]',
+  '[role="button"]',
+  '[role="checkbox"]',
+  '[role="link"]',
+  '[role="radio"]',
+  '[role="switch"]',
+  '[role="tab"]',
+].join(', ')
+
+function isAutoplayControl(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest(AUTOPLAY_CONTROL_SELECTOR) !== null
+}
+
+function isInteractiveTarget(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest(INTERACTIVE_SELECTOR) !== null
+}
+
+interface AutoplayControlProps {
+  isPlaying: boolean
+  startedAt: number
+  durationMs: number
+  onToggle(): void
+}
+
+/** Play/pause toggle surrounded by a ring that fills over the current slide's timer. */
+function AutoplayControl({ isPlaying, startedAt, durationMs, onToggle }: AutoplayControlProps) {
+  const ringRef = useRef<SVGCircleElement>(null)
+
+  useEffect(() => {
+    if (!isPlaying) return
+    const ring = ringRef.current
+    if (!ring) return
+    let frame = 0
+    const update = () => {
+      const elapsed = Math.max(0, Date.now() - startedAt)
+      const progress = durationMs > 0 ? Math.min(1, elapsed / durationMs) : 0
+      ring.style.strokeDashoffset = String(100 * (1 - progress))
+      if (progress < 1) frame = window.requestAnimationFrame(update)
+    }
+    update()
+    return () => window.cancelAnimationFrame(frame)
+  }, [durationMs, isPlaying, startedAt])
+
+  return (
+    <button
+      type="button"
+      data-autoplay-control=""
+      aria-label={isPlaying ? 'Pause auto-play' : 'Play auto-play'}
+      aria-pressed={isPlaying}
+      onClick={onToggle}
+      className="relative grid size-10 shrink-0 place-items-center rounded-full border border-white/10 bg-white/5 text-slate-200 transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf-400"
+    >
+      <svg aria-hidden="true" viewBox="0 0 40 40" className="absolute inset-0 size-full -rotate-90">
+        <circle
+          cx="20"
+          cy="20"
+          r="17"
+          fill="none"
+          stroke="rgba(255,255,255,0.08)"
+          strokeWidth="2"
+        />
+        {isPlaying ? (
+          <circle
+            ref={ringRef}
+            className="autoplay-ring text-aqua-400"
+            cx="20"
+            cy="20"
+            r="17"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            pathLength={100}
+            strokeDasharray={100}
+            strokeDashoffset={100}
+          />
+        ) : null}
+      </svg>
+      {isPlaying ? (
+        <svg aria-hidden="true" viewBox="0 0 16 16" className="relative size-3.5 fill-current">
+          <rect x="3" y="2" width="3.5" height="12" rx="1" />
+          <rect x="9.5" y="2" width="3.5" height="12" rx="1" />
+        </svg>
+      ) : (
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 16 16"
+          className="relative ml-0.5 size-3.5 fill-current"
+        >
+          <path d="M4 2.2v11.6a.6.6 0 0 0 .9.5l9.3-5.8a.6.6 0 0 0 0-1L4.9 1.7a.6.6 0 0 0-.9.5Z" />
+        </svg>
+      )}
+    </button>
+  )
+}
 
 export interface StoryDeckProps {
   /** Year to open on. Falls back to the newest year with data if it is not available. */
@@ -34,19 +143,34 @@ export function StoryDeck({ initialYear, onClose }: StoryDeckProps) {
   const slides = useMemo(() => availableSlides(context), [context])
   const [index, setIndex] = useState(0)
   const [direction, setDirection] = useState(1)
+  const [isAutoplaying, setIsAutoplaying] = useState(true)
+  const [extensionMs, setExtensionMs] = useState(0)
+  const [autoplayStartedAt, setAutoplayStartedAt] = useState(() => Date.now())
+  const extensionRef = useRef(0)
+  const deadlineRef = useRef<number | null>(null)
   const reduceMotion = useReducedMotion()
 
   const safeIndex = slides.length === 0 ? 0 : Math.min(index, slides.length - 1)
+  const current = slides[safeIndex]
+  const slideDurationMs = current?.autoplayMs ?? 0
+  const canAutoplay = safeIndex < slides.length - 1 && slideDurationMs > 0
+
+  const resetSlideTimer = useCallback(() => {
+    extensionRef.current = 0
+    setExtensionMs(0)
+    setAutoplayStartedAt(Date.now())
+  }, [])
 
   const goTo = useCallback(
     (target: number) => {
       if (slides.length === 0) return
       const clamped = Math.max(0, Math.min(slides.length - 1, target))
       if (clamped === safeIndex) return
+      resetSlideTimer()
       setDirection(clamped > safeIndex ? 1 : -1)
       setIndex(clamped)
     },
-    [safeIndex, slides.length],
+    [resetSlideTimer, safeIndex, slides.length],
   )
   const goNext = useCallback(() => goTo(safeIndex + 1), [goTo, safeIndex])
   const goPrev = useCallback(() => goTo(safeIndex - 1), [goTo, safeIndex])
@@ -101,14 +225,58 @@ export function StoryDeck({ initialYear, onClose }: StoryDeckProps) {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [goNext, goPrev, goTo, onClose, slides.length])
 
+  // Auto-play: advance when the current slide's deadline passes. Interactive clicks push the
+  // deadline out, and the timeout re-checks the deadline when it fires after an extension.
+  useEffect(() => {
+    if (!isAutoplaying || !canAutoplay) {
+      deadlineRef.current = null
+      return
+    }
+    const start = Date.now()
+    const duration = slideDurationMs + extensionRef.current
+    deadlineRef.current = start + duration
+    let timer = 0
+    const check = () => {
+      const deadline = deadlineRef.current
+      if (deadline === null) return
+      const remaining = deadline - Date.now()
+      if (remaining > 0) {
+        timer = window.setTimeout(check, remaining)
+        return
+      }
+      deadlineRef.current = null
+      extensionRef.current = 0
+      setExtensionMs(0)
+      setAutoplayStartedAt(Date.now())
+      setDirection(1)
+      setIndex((currentIndex) => Math.min(currentIndex + 1, slides.length - 1))
+    }
+    timer = window.setTimeout(check, duration)
+    return () => {
+      window.clearTimeout(timer)
+      deadlineRef.current = null
+    }
+  }, [canAutoplay, effectiveYear, isAutoplaying, safeIndex, slideDurationMs, slides.length])
+
+  function extendAutoplay() {
+    if (!isAutoplaying || !canAutoplay || deadlineRef.current === null) return
+    deadlineRef.current += INTERACTION_EXTENSION_MS
+    extensionRef.current += INTERACTION_EXTENSION_MS
+    setExtensionMs((currentExtension) => currentExtension + INTERACTION_EXTENSION_MS)
+  }
+
+  function toggleAutoplay() {
+    if (!isAutoplaying) setAutoplayStartedAt(Date.now())
+    setIsAutoplaying((playing) => !playing)
+  }
+
   function changeYear(next: number) {
     if (next === effectiveYear) return
+    resetSlideTimer()
     setYear(next)
     setIndex(0)
     setDirection(1)
   }
-
-  const current = slides[safeIndex]
   if (!current) {
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center gap-5 px-6 text-center">
@@ -128,7 +296,13 @@ export function StoryDeck({ initialYear, onClose }: StoryDeckProps) {
   const progress = ((safeIndex + 1) / slides.length) * 100
 
   return (
-    <div className="relative flex h-dvh flex-col overflow-hidden bg-ink-950">
+    <div
+      className="relative flex h-dvh flex-col overflow-hidden bg-ink-950"
+      onClickCapture={(event) => {
+        if (isAutoplayControl(event.target) || !isInteractiveTarget(event.target)) return
+        extendAutoplay()
+      }}
+    >
       <div aria-hidden="true" className="pointer-events-none absolute inset-0">
         <div className="absolute -top-40 left-1/2 h-[32rem] w-[32rem] -translate-x-1/2 rounded-full bg-leaf-500/20 blur-3xl" />
         <div className="absolute bottom-0 -left-32 h-[26rem] w-[26rem] rounded-full bg-aqua-500/15 blur-3xl" />
@@ -235,6 +409,14 @@ export function StoryDeck({ initialYear, onClose }: StoryDeckProps) {
           </fieldset>
 
           <div className="flex items-center gap-2">
+            {canAutoplay ? (
+              <AutoplayControl
+                isPlaying={isAutoplaying}
+                startedAt={autoplayStartedAt}
+                durationMs={slideDurationMs + extensionMs}
+                onToggle={toggleAutoplay}
+              />
+            ) : null}
             <button
               type="button"
               aria-label="Previous slide"

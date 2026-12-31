@@ -32,24 +32,28 @@ export const STORY_SLIDES: StorySlide[] = [
   {
     id: 'first-activity',
     label: 'First activity',
+    autoplayMs: 10_000,
     isAvailable: (context) => context.activities.length > 0,
     Component: FirstActivitySlide,
   },
   {
     id: 'active-days',
     label: 'Active days',
+    autoplayMs: 15_000,
     isAvailable: (context) => context.activities.length > 0,
     Component: TotalOverviewSlide,
   },
   {
     id: 'most-common',
     label: 'Most common activity',
+    autoplayMs: 10_000,
     isAvailable: (context) => context.activities.length > 0,
     Component: MostCommonSlide,
   },
   {
     id: 'activity-breakdown',
     label: 'Breakdown by activity',
+    autoplayMs: 15_000,
     // Count is always available when there are activities; time/distance add more metrics.
     isAvailable: (context) => context.activities.length > 0,
     Component: ActivityBreakdownSlide,
@@ -57,24 +61,28 @@ export const STORY_SLIDES: StorySlide[] = [
   {
     id: 'biggest-month',
     label: 'Biggest month',
+    autoplayMs: 15_000,
     isAvailable: (context) => mostActiveMonth(context.activities) !== undefined,
     Component: BiggestMonthSlide,
   },
   {
     id: 'weekly-trend',
     label: 'Week by week',
+    autoplayMs: 15_000,
     isAvailable: hasTimeOrDistance,
     Component: WeeklyTrendSlide,
   },
   {
     id: 'top-activities',
     label: 'Top activities',
+    autoplayMs: 10_000,
     isAvailable: hasTopActivity,
     Component: TopActivitiesSlide,
   },
   {
     id: 'goodbye',
     label: 'See you next year',
+    autoplayMs: 0,
     isAvailable: (context) => context.activities.length > 0,
     Component: GoodbyeSlide,
   },

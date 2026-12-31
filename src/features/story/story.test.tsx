@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 import App from '../../App'
 import demoGarmin from '../../data/demo-garmin.csv?raw'
 import { importCsv } from '../../lib/adapters'
@@ -416,5 +416,123 @@ describe('story deck', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /skip to dashboard/i }))
     expect(screen.getByRole('button', { name: /replay story/i })).toBeInTheDocument()
+  })
+
+  it('auto-advances with per-slide durations and stops at the goodbye slide', async () => {
+    await openStory()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+    try {
+      // Remount the deck so its auto-play timer uses the fake clock.
+      fireEvent.click(screen.getByRole('button', { name: /skip to dashboard/i }))
+      fireEvent.click(screen.getByRole('button', { name: /replay story/i }))
+
+      const durations = [10_000, 15_000, 10_000, 15_000, 15_000, 15_000, 10_000]
+      expect(screen.getByText('1 / 8')).toBeInTheDocument()
+
+      durations.forEach((duration, index) => {
+        act(() => vi.advanceTimersByTime(duration - 1))
+        expect(screen.getByText(`${index + 1} / 8`)).toBeInTheDocument()
+        act(() => vi.advanceTimersByTime(1))
+        expect(screen.getByText(`${index + 2} / 8`)).toBeInTheDocument()
+      })
+
+      act(() => vi.advanceTimersByTime(60_000))
+      expect(screen.getByText('8 / 8')).toBeInTheDocument()
+      expect(
+        screen.getByRole('heading', {
+          level: 1,
+          name: 'That was your 2026, see you in 2027.',
+        }),
+      ).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('adds 5 seconds per interactive click and ignores non-interactive clicks', async () => {
+    await openStory()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+    try {
+      fireEvent.click(screen.getByRole('button', { name: /skip to dashboard/i }))
+      fireEvent.click(screen.getByRole('button', { name: /replay story/i }))
+
+      expect(screen.getByText('1 / 8')).toBeInTheDocument()
+      fireEvent.click(
+        screen.getByRole('heading', {
+          level: 1,
+          name: /you recorded your first activity of 2026/i,
+        }),
+      )
+      act(() => vi.advanceTimersByTime(9_999))
+      expect(screen.getByText('1 / 8')).toBeInTheDocument()
+      act(() => vi.advanceTimersByTime(1))
+      expect(screen.getByText('2 / 8')).toBeInTheDocument()
+
+      // Slide 2 is 15s; one interactive click during it extends the timer to 20s.
+      fireEvent.click(screen.getByRole('button', { name: /^imperial$/i }))
+      act(() => vi.advanceTimersByTime(19_999))
+      expect(screen.getByText('2 / 8')).toBeInTheDocument()
+      act(() => vi.advanceTimersByTime(1))
+      expect(screen.getByText('3 / 8')).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('keeps auto-play running when navigating with the keyboard', async () => {
+    await openStory()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+    try {
+      fireEvent.click(screen.getByRole('button', { name: /skip to dashboard/i }))
+      fireEvent.click(screen.getByRole('button', { name: /replay story/i }))
+
+      fireEvent.keyDown(window, { key: 'ArrowRight' })
+      expect(screen.getByText('2 / 8')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Pause auto-play' })).toBeInTheDocument()
+      act(() => vi.advanceTimersByTime(14_999))
+      expect(screen.getByText('2 / 8')).toBeInTheDocument()
+      act(() => vi.advanceTimersByTime(1))
+      expect(screen.getByText('3 / 8')).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('shows a progress-ring auto-play button that can pause and restart the timer', async () => {
+    await openStory()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+    try {
+      fireEvent.click(screen.getByRole('button', { name: /skip to dashboard/i }))
+      fireEvent.click(screen.getByRole('button', { name: /replay story/i }))
+
+      const pause = screen.getByRole('button', { name: 'Pause auto-play' })
+      expect(pause).toHaveAttribute('aria-pressed', 'true')
+      expect(pause.querySelector('.autoplay-ring')).not.toBeNull()
+
+      fireEvent.pointerDown(pause)
+      expect(screen.getByRole('button', { name: 'Pause auto-play' })).toBeInTheDocument()
+
+      fireEvent.click(pause)
+      const play = screen.getByRole('button', { name: 'Play auto-play' })
+      expect(play).toHaveAttribute('aria-pressed', 'false')
+      expect(play.querySelector('.autoplay-ring')).toBeNull()
+
+      act(() => vi.advanceTimersByTime(30_000))
+      expect(screen.getByText('1 / 8')).toBeInTheDocument()
+
+      fireEvent.click(play)
+      expect(
+        screen.getByRole('button', { name: 'Pause auto-play' }).querySelector('.autoplay-ring'),
+      ).not.toBeNull()
+      act(() => vi.advanceTimersByTime(9_999))
+      expect(screen.getByText('1 / 8')).toBeInTheDocument()
+      act(() => vi.advanceTimersByTime(1))
+      expect(screen.getByText('2 / 8')).toBeInTheDocument()
+      expect(
+        screen.getByRole('button', { name: 'Pause auto-play' }).querySelector('.autoplay-ring'),
+      ).not.toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
