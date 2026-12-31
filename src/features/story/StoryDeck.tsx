@@ -172,7 +172,7 @@ export function StoryDeck({ initialYear, onClose }: StoryDeckProps) {
             onClick={onClose}
             className="rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-200 transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf-400"
           >
-            Exit story
+            Skip to Dashboard
           </button>
         </div>
       </header>
@@ -198,7 +198,7 @@ export function StoryDeck({ initialYear, onClose }: StoryDeckProps) {
           animate={{ opacity: 1, x: 0 }}
           transition={reduceMotion ? { duration: 0 } : { duration: 0.35, ease: 'easeOut' }}
         >
-          <SlideComponent context={context} />
+          <SlideComponent context={context} onContinue={onClose} />
         </motion.section>
       </main>
 
@@ -259,7 +259,7 @@ export function StoryDeck({ initialYear, onClose }: StoryDeckProps) {
                 onClick={onClose}
                 className="rounded-xl bg-linear-to-r from-leaf-500 via-aqua-500 to-azure-500 px-4 py-2 text-sm font-semibold text-ink-950 shadow-lg shadow-aqua-500/20 transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf-400"
               >
-                Back to dashboard
+                Continue to dashboard
               </button>
             )}
           </div>

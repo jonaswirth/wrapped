@@ -3,6 +3,7 @@ import type { StoryContext, StorySlide } from '../storyContext'
 import { ActivityBreakdownSlide } from './ActivityBreakdownSlide'
 import { BiggestMonthSlide } from './BiggestMonthSlide'
 import { FirstActivitySlide } from './FirstActivitySlide'
+import { GoodbyeSlide } from './GoodbyeSlide'
 import { MostCommonSlide } from './MostCommonSlide'
 import { TopActivitiesSlide } from './TopActivitiesSlide'
 import { TotalOverviewSlide } from './TotalOverviewSlide'
@@ -70,6 +71,12 @@ export const STORY_SLIDES: StorySlide[] = [
     label: 'Top activities',
     isAvailable: hasTopActivity,
     Component: TopActivitiesSlide,
+  },
+  {
+    id: 'goodbye',
+    label: 'See you next year',
+    isAvailable: (context) => context.activities.length > 0,
+    Component: GoodbyeSlide,
   },
 ]
 

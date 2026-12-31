@@ -30,7 +30,6 @@ async function openStory() {
   await screen.findByRole('heading', { name: /garmin connect export detected/i })
   fireEvent.click(screen.getByLabelText(/^metric/i))
   fireEvent.click(screen.getByRole('button', { name: /import 308 activities/i }))
-  fireEvent.click(screen.getByRole('button', { name: /play story/i }))
   await screen.findByRole('heading', { level: 1, name: /you recorded your first activity/i })
 }
 
@@ -61,7 +60,7 @@ describe('story deck', () => {
     expect(screen.getByText(/Treadmill Running/)).toBeInTheDocument()
     expect(screen.getByText('9.1 km')).toBeInTheDocument()
     expect(screen.getByText('51m')).toBeInTheDocument()
-    expect(screen.getByText('1 / 7')).toBeInTheDocument()
+    expect(screen.getByText('1 / 8')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /go to slide 1: first activity/i })).toHaveAttribute(
       'aria-current',
       'step',
@@ -303,15 +302,24 @@ describe('story deck', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: 'Your standout days.' }),
     ).toBeInTheDocument()
-    expect(screen.getByText('7 / 7')).toBeInTheDocument()
+    expect(screen.getByText('7 / 8')).toBeInTheDocument()
+
+    fireEvent.keyDown(window, { key: 'ArrowRight' })
+    expect(
+      screen.getByRole('heading', {
+        level: 1,
+        name: 'That was your 2026, see you in 2027.',
+      }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('8 / 8')).toBeInTheDocument()
 
     // Right/Space at the end stay on the last slide.
     fireEvent.keyDown(window, { key: 'ArrowRight' })
-    expect(screen.getByText('7 / 7')).toBeInTheDocument()
+    expect(screen.getByText('8 / 8')).toBeInTheDocument()
 
     fireEvent.keyDown(window, { key: 'ArrowLeft' })
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Your year, week by week.' }),
+      screen.getByRole('heading', { level: 1, name: 'Your standout days.' }),
     ).toBeInTheDocument()
 
     fireEvent.keyDown(window, { key: 'Home' })
@@ -321,14 +329,49 @@ describe('story deck', () => {
 
     fireEvent.keyDown(window, { key: 'End' })
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Your standout days.' }),
+      screen.getByRole('heading', {
+        level: 1,
+        name: 'That was your 2026, see you in 2027.',
+      }),
     ).toBeInTheDocument()
 
     fireEvent.keyDown(window, { key: 'Escape' })
-    expect(screen.getByRole('button', { name: /play story/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /replay story/i })).toBeInTheDocument()
   })
 
-  it('finishes via "Back to dashboard" and can switch years inside the story', async () => {
+  it('ends on a goodbye slide with a recap of the year', async () => {
+    await openStory()
+    goToSlide('See you next year')
+
+    expect(screen.getByText('Until next year · 2026')).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', {
+        level: 1,
+        name: 'That was your 2026, see you in 2027.',
+      }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        `You logged ${formatNumber(totals2026.count)} activities, covered ${formatDistance(totals2026.distanceM, 'metric')} and spent ${formatDurationLong(totals2026.movingTimeS)} in motion. Not a bad year at all.`,
+      ),
+    ).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /continue to dashboard/i })).toHaveLength(2)
+    expect(screen.queryByRole('button', { name: /back to dashboard/i })).not.toBeInTheDocument()
+    expect(screen.getByText('8 / 8')).toBeInTheDocument()
+  })
+
+  it('returns to the dashboard from the big continue button on the goodbye slide', async () => {
+    await openStory()
+    goToSlide('See you next year')
+
+    const [contentButton] = screen.getAllByRole('button', { name: /continue to dashboard/i })
+    fireEvent.click(contentButton)
+
+    expect(screen.getByRole('heading', { level: 1, name: '2026 in motion' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /replay story/i })).toBeInTheDocument()
+  })
+
+  it('finishes via "Continue to dashboard" and can switch years inside the story', async () => {
     await openStory()
 
     fireEvent.click(screen.getByRole('button', { name: '2025' }))
@@ -346,14 +389,32 @@ describe('story deck', () => {
     goToSlide('Most common activity')
     expect(screen.getByText(/Most common activity · 2025/)).toBeInTheDocument()
 
-    goToSlide('Top activities')
-    fireEvent.click(screen.getByRole('button', { name: /back to dashboard/i }))
-    expect(screen.getByRole('button', { name: /play story/i })).toBeInTheDocument()
+    goToSlide('See you next year')
+    expect(
+      screen.getByRole('heading', {
+        level: 1,
+        name: 'That was your 2025, see you in 2026.',
+      }),
+    ).toBeInTheDocument()
+
+    fireEvent.click(
+      screen.getAllByRole('button', { name: /continue to dashboard/i }).at(-1) as HTMLElement,
+    )
+    expect(screen.getByRole('button', { name: /replay story/i })).toBeInTheDocument()
   })
 
-  it('closes with the Exit story button', async () => {
+  it('replays the story from the dashboard and can skip straight to the dashboard', async () => {
     await openStory()
-    fireEvent.click(screen.getByRole('button', { name: /exit story/i }))
-    expect(screen.getByRole('button', { name: /play story/i })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /skip to dashboard/i }))
+
+    expect(screen.getByRole('heading', { level: 1, name: '2026 in motion' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /replay story/i }))
+    expect(
+      screen.getByRole('heading', { level: 1, name: /you recorded your first activity of 2026/i }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('1 / 8')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /skip to dashboard/i }))
+    expect(screen.getByRole('button', { name: /replay story/i })).toBeInTheDocument()
   })
 })

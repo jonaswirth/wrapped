@@ -13,6 +13,8 @@ export interface StoryContext {
 
 export interface SlideProps {
   context: StoryContext
+  /** Close the story and continue to the dashboard (used by the goodbye slide). */
+  onContinue?: () => void
 }
 
 /** A story step. Register new slides in `slides/index.ts`. */

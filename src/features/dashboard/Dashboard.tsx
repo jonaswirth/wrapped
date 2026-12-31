@@ -170,7 +170,7 @@ export function Dashboard({ onOpenStory }: DashboardProps) {
               onClick={() => onOpenStory(effectiveYear === 'all' ? (years[0] ?? 0) : effectiveYear)}
               className="rounded-xl bg-linear-to-r from-leaf-500 via-aqua-500 to-azure-500 px-3.5 py-1.5 text-xs font-semibold text-ink-950 shadow-lg shadow-aqua-500/20 transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf-400"
             >
-              Play story
+              Replay story
             </button>
             <UnitToggle units={units} onChange={setDisplayUnits} />
             <button

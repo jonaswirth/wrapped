@@ -3,6 +3,7 @@ import { useRef, useState, type DragEvent } from 'react'
 import demoGarmin from '../../data/demo-garmin.csv?raw'
 import demoStrava from '../../data/demo-strava.csv?raw'
 import { detectSource, parseCsv, type CsvTable } from '../../lib/adapters'
+import type { ImportResult } from '../../lib/schema'
 import { useActivities } from '../../state/activitiesContext'
 import { ConfirmImport } from './ConfirmImport'
 
@@ -10,6 +11,11 @@ interface PendingImport {
   table: CsvTable
   fileName?: string
   isDemo: boolean
+}
+
+export interface ImportScreenProps {
+  /** Called after a successful import so the app can jump straight into the story. */
+  onImported?(result: ImportResult): void
 }
 
 const facts = [
@@ -49,7 +55,7 @@ function Wordmark() {
   )
 }
 
-export function ImportScreen() {
+export function ImportScreen({ onImported }: ImportScreenProps) {
   const { commit } = useActivities()
   const [pending, setPending] = useState<PendingImport | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -124,7 +130,10 @@ export function ImportScreen() {
               setPending(null)
               if (fileInputRef.current) fileInputRef.current.value = ''
             }}
-            onConfirm={(result, meta) => commit(result, meta)}
+            onConfirm={(result, meta) => {
+              commit(result, meta)
+              onImported?.(result)
+            }}
           />
         </main>
       </div>

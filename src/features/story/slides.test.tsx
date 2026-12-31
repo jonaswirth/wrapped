@@ -1,10 +1,11 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { makeActivity } from '../../test/factories'
 import { availableSlides, STORY_SLIDES } from './slides'
 import { ActivityBreakdownSlide } from './slides/ActivityBreakdownSlide'
 import { BiggestMonthSlide } from './slides/BiggestMonthSlide'
 import { FirstActivitySlide } from './slides/FirstActivitySlide'
+import { GoodbyeSlide } from './slides/GoodbyeSlide'
 import { MostCommonSlide } from './slides/MostCommonSlide'
 import { TopActivitiesSlide } from './slides/TopActivitiesSlide'
 import { TotalOverviewSlide } from './slides/TotalOverviewSlide'
@@ -42,7 +43,7 @@ const richContext: StoryContext = {
 }
 
 describe('story slide registry', () => {
-  it('registers the seven story slides in README order', () => {
+  it('registers the eight story slides in order', () => {
     expect(STORY_SLIDES.map((slide) => slide.id)).toEqual([
       'first-activity',
       'active-days',
@@ -51,6 +52,7 @@ describe('story slide registry', () => {
       'biggest-month',
       'weekly-trend',
       'top-activities',
+      'goodbye',
     ])
   })
 
@@ -64,10 +66,11 @@ describe('story slide registry', () => {
       'active-days',
       'most-common',
       'activity-breakdown',
+      'goodbye',
     ])
   })
 
-  it('keeps all seven slides when time, distance and elevation exist', () => {
+  it('keeps all eight slides when time, distance and elevation exist', () => {
     expect(availableSlides(richContext).map((slide) => slide.id)).toEqual([
       'first-activity',
       'active-days',
@@ -76,6 +79,7 @@ describe('story slide registry', () => {
       'biggest-month',
       'weekly-trend',
       'top-activities',
+      'goodbye',
     ])
   })
 })
@@ -752,5 +756,69 @@ describe('TopActivitiesSlide', () => {
   it('renders nothing when no activity has a metric', () => {
     const { container } = render(<TopActivitiesSlide context={sparseContext} />)
     expect(container).toBeEmptyDOMElement()
+  })
+})
+
+describe('GoodbyeSlide', () => {
+  it('says goodbye to the year and recaps whatever data exists', () => {
+    render(<GoodbyeSlide context={richContext} />)
+
+    expect(screen.getByText('Until next year · 2026')).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', {
+        level: 1,
+        name: 'That was your 2026, see you in 2027.',
+      }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'You logged 1 activity, covered 10.0 km and spent 1h 0m in motion. Not a bad year at all.',
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('still reads naturally when only the activity count is known', () => {
+    render(<GoodbyeSlide context={sparseContext} />)
+
+    expect(
+      screen.getByRole('heading', {
+        level: 1,
+        name: 'That was your 2026, see you in 2027.',
+      }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('You logged 1 activity. Not a bad year at all.')).toBeInTheDocument()
+  })
+
+  it('offers a big continue button below the recap', () => {
+    const onContinue = vi.fn()
+    render(<GoodbyeSlide context={richContext} onContinue={onContinue} />)
+
+    const button = screen.getByRole('button', { name: /continue to dashboard/i })
+    fireEvent.click(button)
+    expect(onContinue).toHaveBeenCalledTimes(1)
+  })
+
+  it('rolls over into the next year for imperial and end-of-year dates', () => {
+    const minimal = makeActivity({
+      date: new Date(2025, 11, 31, 23, 59),
+      type: 'Other',
+      rawType: 'Snowshoeing',
+    })
+    render(
+      <GoodbyeSlide
+        context={{
+          activities: [minimal],
+          allActivities: [minimal],
+          year: 2025,
+          units: 'imperial',
+        }}
+      />,
+    )
+    expect(
+      screen.getByRole('heading', {
+        level: 1,
+        name: 'That was your 2025, see you in 2026.',
+      }),
+    ).toBeInTheDocument()
   })
 })

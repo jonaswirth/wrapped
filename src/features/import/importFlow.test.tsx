@@ -52,7 +52,7 @@ async function importMiniGarmin(csv: string, fileName = 'activities.csv') {
 }
 
 describe('import flow', () => {
-  it('previews the Garmin sample, then opens the dashboard', async () => {
+  it('previews the Garmin sample, then jumps straight into the story', async () => {
     await openSample()
 
     expect(screen.getByText(/308 activities ready to import/i)).toBeInTheDocument()
@@ -63,11 +63,22 @@ describe('import flow', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /import 308 activities/i }))
 
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: /you recorded your first activity/i,
+      }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('1 / 8')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /skip to dashboard/i }))
+
     expect(screen.getByRole('heading', { level: 1, name: /in motion/i })).toBeInTheDocument()
     expect(screen.getByText(/of 308 activities shown/i)).toBeInTheDocument()
     expect(screen.getByText('Garmin Connect')).toBeInTheDocument()
     expect(screen.getByText('Sample data')).toBeInTheDocument()
     expect(screen.getByRole('region', { name: /key numbers/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /replay story/i })).toBeInTheDocument()
   })
 
   it('imports the Strava sample and can go back to the start', async () => {
@@ -79,6 +90,9 @@ describe('import flow', () => {
     // Choosing imperial for the metric Strava file only changes how values are displayed.
     fireEvent.click(screen.getByLabelText(/imperial/i))
     fireEvent.click(screen.getByRole('button', { name: /import 308 activities/i }))
+    await screen.findByRole('heading', { level: 1, name: /you recorded your first activity/i })
+    fireEvent.click(screen.getByRole('button', { name: /skip to dashboard/i }))
+
     expect(screen.getByText('Strava')).toBeInTheDocument()
     expect(
       within(screen.getByRole('region', { name: /key numbers/i })).getByText(/ mi$/),
@@ -127,6 +141,8 @@ describe('import flow', () => {
     expect(screen.getByText('activities.csv')).toBeInTheDocument()
     fireEvent.click(screen.getByLabelText(/^metric/i))
     fireEvent.click(screen.getByRole('button', { name: /import 2 activities/i }))
+    await screen.findByRole('heading', { level: 1, name: /you recorded your first activity/i })
+    fireEvent.click(screen.getByRole('button', { name: /skip to dashboard/i }))
 
     fireEvent.click(screen.getByRole('button', { name: /all time/i }))
     expect(screen.getByText(/2 of 2 activities shown/i)).toBeInTheDocument()
@@ -181,6 +197,8 @@ describe('import flow', () => {
     render(<App />)
     await importMiniGarmin(multiYear, 'multi-year.csv')
     fireEvent.click(screen.getByRole('button', { name: /import 4 activities/i }))
+    await screen.findByRole('heading', { level: 1, name: /you recorded your first activity/i })
+    fireEvent.click(screen.getByRole('button', { name: /skip to dashboard/i }))
 
     // The latest year with data is selected by default.
     expect(screen.getByText(/2 of 4 activities shown/i)).toBeInTheDocument()
