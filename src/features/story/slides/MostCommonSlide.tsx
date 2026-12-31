@@ -1,6 +1,7 @@
 import clsx from 'clsx'
 import { useMemo } from 'react'
 import { Reveal } from '../../../components/Reveal'
+import { distanceEquivalent } from '../../../lib/distanceEquivalents'
 import {
   formatDistance,
   formatDurationLong,
@@ -25,6 +26,7 @@ export function MostCommonSlide({ context }: SlideProps) {
   const avgDistance = top.count > 0 ? top.distanceM / top.count : 0
   const typeLower = top.type.toLowerCase()
   const activityWord = top.count === 1 ? 'activity' : 'activities'
+  const equivalent = distanceEquivalent(top.type, top.distanceM)
 
   return (
     <div>
@@ -85,9 +87,19 @@ export function MostCommonSlide({ context }: SlideProps) {
         </Reveal>
       </div>
 
-      {top.elevationGainM > 0 ? (
+      {equivalent ? (
         <Reveal delay={0.36}>
           <p className="mt-6 text-base text-slate-300">
+            That's about the distance of{' '}
+            <span className="font-semibold text-white">{equivalent.text}</span>
+            <span className="text-slate-500"> ({equivalent.referenceLabel} each)</span>.
+          </p>
+        </Reveal>
+      ) : null}
+
+      {top.elevationGainM > 0 ? (
+        <Reveal delay={0.42}>
+          <p className="mt-2 text-base text-slate-300">
             Across those {formatNumber(top.count)} activities you climbed{' '}
             <span className="font-semibold text-white">
               {formatElevation(top.elevationGainM, units)}

@@ -86,6 +86,30 @@ describe('slides degrade gracefully for sparse activities', () => {
     expect(screen.getByText(/100% of everything you did/)).toBeInTheDocument()
     expect(screen.getByText('not tracked for this sport')).toBeInTheDocument()
     expect(screen.getAllByText('—')).toHaveLength(2)
+    expect(screen.queryByText(/That's about the distance of/)).not.toBeInTheDocument()
+  })
+
+  it('MostCommonSlide expresses distance with a sport-specific yardstick', () => {
+    const ride = makeActivity({
+      date: new Date(2026, 4, 10, 9),
+      type: 'Ride',
+      rawType: 'Road Biking',
+      distanceM: 870_000,
+      movingTimeS: 10_800,
+      elevationGainM: 4200,
+    })
+    const context: StoryContext = {
+      activities: [ride],
+      allActivities: [ride],
+      year: 2026,
+      units: 'metric',
+    }
+    render(<MostCommonSlide context={context} />)
+    expect(
+      screen.getByRole('heading', { level: 1, name: "You're a cyclist at heart." }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('3.0 Milan–Sanremo races')).toBeInTheDocument()
+    expect(screen.getByText('(≈ 290 km each)')).toBeInTheDocument()
   })
 
   it('slides can be used with a single activity carrying only required fields', () => {

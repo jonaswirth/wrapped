@@ -120,6 +120,9 @@ describe('story deck', () => {
         `${formatDistance(mostCommon.distanceM / mostCommon.count, 'metric')} per activity on average`,
       ),
     ).toBeInTheDocument()
+    expect(screen.getByText(/That's about the distance of/)).toBeInTheDocument()
+    expect(screen.getByText('35.6 marathons')).toBeInTheDocument()
+    expect(screen.getByText('(42.2 km each)')).toBeInTheDocument()
     if (mostCommon.elevationGainM > 0) {
       expect(
         screen.getByText(formatElevation(mostCommon.elevationGainM, 'metric')),
