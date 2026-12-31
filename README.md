@@ -16,24 +16,32 @@ parsed on your device and never uploaded anywhere.
 
 **Try it at:** https://jonaswirth.github.io/wrapped/ (Demo data available)
 
-## What it will do
+## What it does
 
 - **Import** a Strava bulk export or the official Garmin Connect activity CSV export.
-- **Story mode** — full-screen, animated slides: biggest week, longest activity, streaks, an
-  activity calendar, elevation climbed, and more. Slides that need data you don't have are skipped.
-- **Dashboard** — filter by year and activity type, explore charts and the full activity list.
+- **Story mode** — full-screen, animated slides covering your first activity, active days and
+  activity calendar, most common activity type, breakdown by activity, biggest month, weekly
+  time/distance and record activities. Slides that need data you don't have are skipped.
+- **Dashboard** — filter by year (including all time) and activity type, switch units, and explore
+  the activity calendar, weekly distance chart, monthly and sport breakdowns, highlights and the
+  full activity list.
 
 ### Story mode
 
 Revisit your year, story mode guides you through the past year in 7 steps:
 
 1. Your very first activity of the year
-2. A summary of your active days over the year
+2. A summary of your active days over the year, with an activity calendar and sport mix
 3. Highlighting your most common activity type
-4. A summary of how you spent your time (by activity type)
-5. Highlighting the most active (most time spent) month
-6. Summary of weekly time/distance over the whole year
-7. Highlighting the top three activities (most time, most distance, most elevation)
+4. A breakdown by activity type, switchable between time, distance and activities
+5. Highlighting your biggest month (most moving time)
+6. Weekly moving time and distance over the whole year, filterable by sport
+7. Your record-holding activities for most time, most distance and most elevation
+
+A fresh import jumps straight into the story for the latest year, and the header lets you switch
+years, switch units or skip to the dashboard. Auto-play advances each slide after 10–15 seconds,
+can be paused from the footer, and adds 5 seconds whenever you click an interactive element. The
+story closes with a recap screen that continues to the dashboard, where you can replay it.
 
 ### Supported exports
 
@@ -50,7 +58,8 @@ shows a parsed preview to verify the choice.
 - **React 19 + TypeScript + Vite** — static single-page app
 - **Tailwind CSS v4** — styling via CSS-first theme tokens
 - **PapaParse** — CSV parsing
-- **d3 submodules + custom SVG** — charts built for the story, not off-the-shelf dashboards
+- **d3 submodules + custom SVG** — charts built for the story and dashboard, not off-the-shelf
+  chart libraries
 - **Motion** — animations
 - **Vitest + Testing Library** — unit and component tests
 - **oxlint + Prettier** — linting and formatting
