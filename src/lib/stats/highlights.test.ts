@@ -4,8 +4,10 @@ import {
   biggestMonth,
   biggestWeek,
   monthlySummaries,
+  mostActiveMonth,
   topActivities,
   weeklySummaries,
+  weeklySummariesForYear,
 } from './highlights'
 
 const d = (y: number, m: number, day: number, h = 9) => new Date(y, m - 1, day, h)
@@ -75,6 +77,46 @@ describe('monthlySummaries / biggestMonth', () => {
   })
 })
 
+describe('mostActiveMonth', () => {
+  it('picks the month with the most moving time, regardless of distance', () => {
+    const activities = [
+      makeActivity({ date: d(2026, 1, 10), distanceM: 50000, movingTimeS: 3600 }),
+      makeActivity({ date: d(2026, 2, 10), distanceM: 10000, movingTimeS: 7200 }),
+      makeActivity({ date: d(2026, 3, 10), distanceM: 80000, movingTimeS: 5400 }),
+    ]
+    expect(mostActiveMonth(activities)).toMatchObject({
+      month: 1,
+      label: 'Feb',
+      movingTimeS: 7200,
+    })
+  })
+
+  it('breaks moving-time ties by count, then distance, then earliest month', () => {
+    const tie = [
+      makeActivity({ date: d(2026, 1, 5), movingTimeS: 3600, distanceM: 10000 }),
+      makeActivity({ date: d(2026, 2, 5), movingTimeS: 3600, distanceM: 20000 }),
+    ]
+    const moreSessions = [
+      makeActivity({ date: d(2026, 2, 5), movingTimeS: 3600, distanceM: 20000 }),
+      makeActivity({ date: d(2026, 3, 5), movingTimeS: 1800, distanceM: 5000 }),
+      makeActivity({ date: d(2026, 3, 6), movingTimeS: 1800, distanceM: 5000 }),
+    ]
+    expect(mostActiveMonth(tie)?.month).toBe(1)
+    // March ties February on moving time but has two activities to February's one.
+    expect(mostActiveMonth(moreSessions)?.month).toBe(2)
+  })
+
+  it('ignores months without moving time and returns undefined when none exist', () => {
+    expect(
+      mostActiveMonth([
+        makeActivity({ date: d(2026, 1, 5), distanceM: 10000 }),
+        makeActivity({ date: d(2026, 2, 5), movingTimeS: 0, distanceM: 10000 }),
+      ]),
+    ).toBeUndefined()
+    expect(mostActiveMonth([])).toBeUndefined()
+  })
+})
+
 describe('weeklySummaries / biggestWeek', () => {
   it('uses Monday-to-Sunday weeks', () => {
     // 2026-01-05 is a Monday; 2026-01-11 is the Sunday of the same week; 2026-01-12 starts the next.
@@ -112,6 +154,34 @@ describe('weeklySummaries / biggestWeek', () => {
       makeActivity({ date: d(2026, 1, 12), distanceM: 10000, movingTimeS: 3600 }),
     ]
     expect(biggestWeek(activities)?.key).toBe('2026-01-12')
+  })
+})
+
+describe('weeklySummariesForYear', () => {
+  it('fills every Monday-start week overlapping the year with zero weeks', () => {
+    const weeks = weeklySummariesForYear([], 2026)
+    expect(weeks).toHaveLength(53)
+    expect(weeks[0].key).toBe('2025-12-29')
+    expect(weeks[0].start).toEqual(d(2025, 12, 29, 0))
+    expect(weeks[0].end).toEqual(d(2026, 1, 4, 0))
+    expect(weeks[52].key).toBe('2026-12-28')
+    expect(weeks[52].end).toEqual(d(2027, 1, 3, 0))
+    expect(weeks.every((week) => week.start.getDay() === 1)).toBe(true)
+    expect(weeks.every((week) => week.count === 0 && week.movingTimeS === 0)).toBe(true)
+  })
+
+  it("aggregates the year's activities into their Monday weeks and ignores other years", () => {
+    const activities = [
+      makeActivity({ date: d(2026, 1, 1), distanceM: 5000, movingTimeS: 1800 }),
+      makeActivity({ date: d(2026, 1, 4), distanceM: 5000, movingTimeS: 1800 }),
+      makeActivity({ date: d(2026, 1, 5), distanceM: 10000, movingTimeS: 3600 }),
+      makeActivity({ date: d(2025, 12, 31), distanceM: 99999, movingTimeS: 99999 }),
+    ]
+    const weeks = weeklySummariesForYear(activities, 2026)
+    expect(weeks[0]).toMatchObject({ key: '2025-12-29', count: 2, distanceM: 10000 })
+    expect(weeks[1]).toMatchObject({ key: '2026-01-05', count: 1, distanceM: 10000 })
+    expect(weeks[0].movingTimeS).toBe(3600)
+    expect(weeks.reduce((sum, week) => sum + week.count, 0)).toBe(3)
   })
 })
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { makeActivity } from '../../test/factories'
-import { availableYears, filterActivities } from './filters'
+import { availableYears, filterActivities, presentActivityTypes } from './filters'
 
 const d = (y: number, m: number, day: number, h = 9, min = 0) => new Date(y, m - 1, day, h, min)
 
@@ -39,5 +39,18 @@ describe('filterActivities / availableYears', () => {
     const original = [...activities]
     expect(filterActivities(activities, { types: ['Swim'] })).toEqual([])
     expect(activities).toEqual(original)
+  })
+})
+
+describe('presentActivityTypes', () => {
+  it('lists the types present in canonical order without duplicates', () => {
+    const activities = [
+      makeActivity({ date: d(2026, 1, 1), type: 'Yoga' }),
+      makeActivity({ date: d(2026, 1, 2), type: 'Ride' }),
+      makeActivity({ date: d(2026, 1, 3), type: 'Run' }),
+      makeActivity({ date: d(2026, 1, 4), type: 'Ride' }),
+    ]
+    expect(presentActivityTypes(activities)).toEqual(['Run', 'Ride', 'Yoga'])
+    expect(presentActivityTypes([])).toEqual([])
   })
 })

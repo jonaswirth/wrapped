@@ -4,7 +4,7 @@ import { UnitToggle } from '../../components/UnitToggle'
 import { MONTH_FULL_LABELS, formatDateMedium, formatDayMonth } from '../../lib/dates'
 import { formatDistance, formatDurationLong, formatElevation, formatNumber } from '../../lib/format'
 import type { ActivityType } from '../../lib/schema'
-import { TYPE_BAR_CLASS, TYPE_ORDER, TYPE_TEXT_CLASS } from '../../lib/sportStyle'
+import { TYPE_BAR_CLASS, TYPE_TEXT_CLASS } from '../../lib/sportStyle'
 import {
   availableYears,
   biggestMonth,
@@ -14,6 +14,7 @@ import {
   filterActivities,
   longestStreak,
   monthlySummaries,
+  presentActivityTypes,
   topActivities,
 } from '../../lib/stats'
 import { useActivities } from '../../state/activitiesContext'
@@ -61,10 +62,7 @@ export function Dashboard({ onOpenStory }: DashboardProps) {
     year === 'all' || years.includes(year) ? year : (years[0] ?? 'all')
   // Sport chips list every type in the file (not just the selected year), so picking a sport
   // that has no activities in that year leads to the empty state with a clear way back.
-  const typeOptions = useMemo(() => {
-    const present = new Set(activities.map((activity) => activity.type))
-    return TYPE_ORDER.filter((type) => present.has(type))
-  }, [activities])
+  const typeOptions = useMemo(() => presentActivityTypes(activities), [activities])
   const effectiveTypes = selectedTypes
   const filtered = useMemo(
     () => filterActivities(activities, { year: effectiveYear, types: effectiveTypes }),

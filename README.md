@@ -16,8 +16,6 @@ parsed on your device and never uploaded anywhere.
 
 **Try it at:** https://jonaswirth.github.io/wrapped/ (Demo data available)
 
-> **Status:** early development (scaffold complete). CSV import lands in the next milestone.
-
 ## What it will do
 
 - **Import** a Strava bulk export or the official Garmin Connect activity CSV export.
@@ -26,7 +24,9 @@ parsed on your device and never uploaded anywhere.
 - **Dashboard** — filter by year and activity type, explore charts and the full activity list.
 
 ### Story mode
+
 Revisit your year, story mode guides you through the past year in 7 steps:
+
 1. Your very first activity of the year
 2. A summary of your active days over the year
 3. Highlighting your most common activity type
@@ -51,6 +51,6 @@ shows a parsed preview to verify the choice.
 - **Tailwind CSS v4** — styling via CSS-first theme tokens
 - **PapaParse** — CSV parsing
 - **d3 submodules + custom SVG** — charts built for the story, not off-the-shelf dashboards
-- **Motion** — animations (planned)
+- **Motion** — animations
 - **Vitest + Testing Library** — unit and component tests
 - **oxlint + Prettier** — linting and formatting

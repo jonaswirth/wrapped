@@ -47,3 +47,15 @@ export const SPORT_IDENTITY: Record<ActivityType, string> = {
   Yoga: 'a yogi',
   Other: 'an all-rounder',
 }
+
+/** CSS colour value for SVG charts, matching `TYPE_BAR_CLASS`. */
+export const TYPE_COLOR: Record<ActivityType, string> = {
+  Run: 'var(--color-leaf-400)',
+  Ride: 'var(--color-azure-400)',
+  Swim: 'var(--color-aqua-400)',
+  Hike: 'var(--color-leaf-500)',
+  Walk: 'var(--color-aqua-500)',
+  Strength: 'var(--color-azure-500)',
+  Yoga: 'var(--color-fuchsia-400)',
+  Other: 'var(--color-slate-400)',
+}

@@ -1,11 +1,18 @@
 export { activeDays, buildCalendar, busiestDay, type CalendarDay } from './calendar'
-export { availableYears, filterActivities, type ActivityFilter } from './filters'
+export {
+  availableYears,
+  filterActivities,
+  presentActivityTypes,
+  type ActivityFilter,
+} from './filters'
 export {
   biggestMonth,
   biggestWeek,
   monthlySummaries,
+  mostActiveMonth,
   topActivities,
   weeklySummaries,
+  weeklySummariesForYear,
   type ActivityRanking,
   type MonthSummary,
   type WeekSummary,

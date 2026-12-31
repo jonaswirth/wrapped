@@ -1,4 +1,5 @@
 import type { Activity, ActivityType } from '../schema'
+import { TYPE_ORDER } from '../sportStyle'
 
 export interface ActivityFilter {
   year?: number | 'all'
@@ -11,6 +12,12 @@ export function availableYears(activities: Activity[]): number[] {
   const years = new Set<number>()
   for (const activity of activities) years.add(activity.date.getFullYear())
   return [...years].sort((a, b) => b - a)
+}
+
+/** Canonical sport types present in the given activities, in canonical display order. */
+export function presentActivityTypes(activities: Activity[]): ActivityType[] {
+  const present = new Set(activities.map((activity) => activity.type))
+  return TYPE_ORDER.filter((type) => present.has(type))
 }
 
 export function filterActivities(

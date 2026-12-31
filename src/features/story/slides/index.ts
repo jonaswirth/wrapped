@@ -1,7 +1,27 @@
+import { mostActiveMonth } from '../../../lib/stats'
 import type { StoryContext, StorySlide } from '../storyContext'
+import { ActivityBreakdownSlide } from './ActivityBreakdownSlide'
+import { BiggestMonthSlide } from './BiggestMonthSlide'
 import { FirstActivitySlide } from './FirstActivitySlide'
 import { MostCommonSlide } from './MostCommonSlide'
+import { TopActivitiesSlide } from './TopActivitiesSlide'
 import { TotalOverviewSlide } from './TotalOverviewSlide'
+import { WeeklyTrendSlide } from './WeeklyTrendSlide'
+
+function hasTimeOrDistance(context: StoryContext): boolean {
+  return context.activities.some(
+    (activity) => (activity.movingTimeS ?? 0) > 0 || (activity.distanceM ?? 0) > 0,
+  )
+}
+
+function hasTopActivity(context: StoryContext): boolean {
+  return context.activities.some(
+    (activity) =>
+      (activity.movingTimeS ?? 0) > 0 ||
+      (activity.distanceM ?? 0) > 0 ||
+      (activity.elevationGainM ?? 0) > 0,
+  )
+}
 
 /**
  * The story, in order. Add a slide by creating a component that takes `SlideProps` and listing
@@ -15,8 +35,8 @@ export const STORY_SLIDES: StorySlide[] = [
     Component: FirstActivitySlide,
   },
   {
-    id: 'total-overview',
-    label: 'Year in numbers',
+    id: 'active-days',
+    label: 'Active days',
     isAvailable: (context) => context.activities.length > 0,
     Component: TotalOverviewSlide,
   },
@@ -25,6 +45,31 @@ export const STORY_SLIDES: StorySlide[] = [
     label: 'Most common activity',
     isAvailable: (context) => context.activities.length > 0,
     Component: MostCommonSlide,
+  },
+  {
+    id: 'activity-breakdown',
+    label: 'Breakdown by activity',
+    // Count is always available when there are activities; time/distance add more metrics.
+    isAvailable: (context) => context.activities.length > 0,
+    Component: ActivityBreakdownSlide,
+  },
+  {
+    id: 'biggest-month',
+    label: 'Biggest month',
+    isAvailable: (context) => mostActiveMonth(context.activities) !== undefined,
+    Component: BiggestMonthSlide,
+  },
+  {
+    id: 'weekly-trend',
+    label: 'Week by week',
+    isAvailable: hasTimeOrDistance,
+    Component: WeeklyTrendSlide,
+  },
+  {
+    id: 'top-activities',
+    label: 'Top activities',
+    isAvailable: hasTopActivity,
+    Component: TopActivitiesSlide,
   },
 ]
 

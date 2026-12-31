@@ -71,6 +71,24 @@ export function biggestMonth(activities: Activity[]): MonthSummary | undefined {
   return best
 }
 
+/** Month with the most moving time; ties break by count, distance, then earliest month. */
+export function mostActiveMonth(activities: Activity[]): MonthSummary | undefined {
+  let best: MonthSummary | undefined
+  for (const month of monthlySummaries(activities)) {
+    if (month.movingTimeS <= 0) continue
+    if (
+      !best ||
+      month.movingTimeS > best.movingTimeS ||
+      (month.movingTimeS === best.movingTimeS &&
+        (month.count > best.count ||
+          (month.count === best.count && month.distanceM > best.distanceM)))
+    ) {
+      best = month
+    }
+  }
+  return best
+}
+
 function startOfWeek(date: Date): Date {
   const start = new Date(date.getFullYear(), date.getMonth(), date.getDate())
   const mondayOffset = (start.getDay() + 6) % 7
@@ -100,6 +118,35 @@ export function weeklySummaries(activities: Activity[]): WeekSummary[] {
     accumulate(week, activity)
   }
   return [...weeks.values()].sort((a, b) => a.start.getTime() - b.start.getTime())
+}
+
+/**
+ * Every Monday-to-Sunday week that overlaps `year`, zero-filled, chronological.
+ * Weeks at the edges may start in the previous year or end in the next one.
+ */
+export function weeklySummariesForYear(activities: Activity[], year: number): WeekSummary[] {
+  const weeks = new Map<string, WeekSummary>()
+  const cursor = startOfWeek(new Date(year, 0, 1))
+  const lastMonday = startOfWeek(new Date(year, 11, 31))
+  while (cursor.getTime() <= lastMonday.getTime()) {
+    const start = new Date(cursor)
+    weeks.set(toDayKey(start), {
+      key: toDayKey(start),
+      start,
+      end: new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6),
+      count: 0,
+      distanceM: 0,
+      movingTimeS: 0,
+      elevationGainM: 0,
+    })
+    cursor.setDate(cursor.getDate() + 7)
+  }
+  for (const activity of activities) {
+    if (activity.date.getFullYear() !== year) continue
+    const week = weeks.get(toDayKey(startOfWeek(activity.date)))
+    if (week) accumulate(week, activity)
+  }
+  return [...weeks.values()]
 }
 
 /** Week with the most distance; ties break by moving time, then count. */

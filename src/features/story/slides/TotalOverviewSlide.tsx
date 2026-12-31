@@ -10,17 +10,12 @@ import {
 } from '../../../lib/format'
 import { TYPE_BAR_CLASS, TYPE_TEXT_CLASS } from '../../../lib/sportStyle'
 import { computeTotals } from '../../../lib/stats'
+import { joinWithAnd } from '../../../lib/text'
 import type { SlideProps } from '../storyContext'
 import { Stat } from './Stat'
 
 function daysInYear(year: number): number {
   return new Date(year, 1, 29).getMonth() === 1 ? 366 : 365
-}
-
-/** "a", "a and b", "a, b and c". */
-function joinWithAnd(items: string[]): string {
-  if (items.length <= 1) return items[0] ?? ''
-  return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`
 }
 
 /** Slide 2: total activities, active days (calendar heatmap) and totals per sport type. */

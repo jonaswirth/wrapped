@@ -1,8 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import App from '../../App'
 import demoGarmin from '../../data/demo-garmin.csv?raw'
 import { importCsv } from '../../lib/adapters'
+import { MONTH_FULL_LABELS } from '../../lib/dates'
 import {
   formatDistance,
   formatDurationLong,
@@ -10,7 +11,13 @@ import {
   formatNumber,
   formatPercent,
 } from '../../lib/format'
-import { computeTotals, filterActivities } from '../../lib/stats'
+import {
+  computeTotals,
+  filterActivities,
+  mostActiveMonth,
+  topActivities,
+  weeklySummariesForYear,
+} from '../../lib/stats'
 
 const imported = importCsv(demoGarmin, { unitSystem: 'metric' })
 const year2026 = filterActivities(imported.activities, { year: 2026 })
@@ -54,7 +61,7 @@ describe('story deck', () => {
     expect(screen.getByText(/Treadmill Running/)).toBeInTheDocument()
     expect(screen.getByText('9.1 km')).toBeInTheDocument()
     expect(screen.getByText('51m')).toBeInTheDocument()
-    expect(screen.getByText('1 / 3')).toBeInTheDocument()
+    expect(screen.getByText('1 / 7')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /go to slide 1: first activity/i })).toHaveAttribute(
       'aria-current',
       'step',
@@ -130,6 +137,144 @@ describe('story deck', () => {
     }
   })
 
+  it('shows a pie-chart breakdown that switches between time, distance and count', async () => {
+    await openStory()
+    goToSlide('Breakdown by activity')
+
+    expect(
+      screen.getByRole('heading', {
+        level: 1,
+        name: `This is how you spent your ${formatDurationLong(totals2026.movingTimeS)}.`,
+      }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('figure', { name: /^Moving time by activity in 2026:/ }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Time' })).toHaveAttribute('aria-pressed', 'true')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Distance' }))
+
+    expect(
+      screen.getByRole('heading', {
+        level: 1,
+        name: `This is how you covered your ${formatDistance(totals2026.distanceM, 'metric')}.`,
+      }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('figure', { name: /^Distance by activity in 2026:/ }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Distance' })).toHaveAttribute('aria-pressed', 'true')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Activities' }))
+
+    expect(
+      screen.getByRole('heading', {
+        level: 1,
+        name: `This is how your ${formatNumber(totals2026.count)} activities break down.`,
+      }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('figure', { name: /^Activities by sport in 2026:/ }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Activities' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  })
+
+  it('highlights the biggest month, weekly trends and top activities', async () => {
+    await openStory()
+
+    const winner = mostActiveMonth(year2026)
+    expect(winner).toBeDefined()
+    const monthName = MONTH_FULL_LABELS[winner?.month ?? 0]
+
+    goToSlide('Biggest month')
+    expect(
+      screen.getByRole('heading', { level: 1, name: `${monthName} was your month.` }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('figure', {
+        name: new RegExp(
+          `^Monthly moving time in 2026\\. ${monthName} was the most active month with `,
+        ),
+      }),
+    ).toBeInTheDocument()
+
+    goToSlide('Week by week')
+    const weeks = weeklySummariesForYear(year2026, 2026)
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Your year, week by week.' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        `How your moving time and distance added up across all ${weeks.length} weeks of 2026.`,
+      ),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('figure', { name: /^Weekly moving time in 2026\. Peak:/ }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('figure', { name: /^Weekly distance in 2026\. Peak:/ }),
+    ).toBeInTheDocument()
+
+    goToSlide('Top activities')
+    const timeTop = topActivities(year2026, 'duration', 1)[0]
+    const distanceTop = topActivities(year2026, 'distance', 1)[0]
+    const elevationTop = topActivities(year2026, 'elevation', 1)[0]
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Your standout days.' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('Your records for time, distance and climbing in 2026.'),
+    ).toBeInTheDocument()
+    expect(screen.getByText(formatDurationLong(timeTop.movingTimeS ?? 0))).toBeInTheDocument()
+    expect(
+      screen.getByText(formatDistance(distanceTop.distanceM ?? 0, 'metric')),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(formatElevation(elevationTop.elevationGainM ?? 0, 'metric')),
+    ).toBeInTheDocument()
+  })
+
+  it('filters the biggest month and weekly trend by sport', async () => {
+    await openStory()
+
+    goToSlide('Biggest month')
+    const monthGroup = screen.getByRole('group', { name: 'Filter by sport' })
+    fireEvent.click(within(monthGroup).getByRole('button', { name: 'Run' }))
+
+    const runWinner = mostActiveMonth(filterActivities(year2026, { types: ['Run'] }))
+    expect(runWinner).toBeDefined()
+    const runMonth = MONTH_FULL_LABELS[runWinner?.month ?? 0]
+    expect(
+      screen.getByRole('heading', { level: 1, name: `${runMonth} was your month.` }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('figure', {
+        name: new RegExp(
+          `^Monthly moving time for Run in 2026\\. ${runMonth} was the most active month with `,
+        ),
+      }),
+    ).toBeInTheDocument()
+
+    goToSlide('Week by week')
+    const weekGroup = screen.getByRole('group', { name: 'Filter by sport' })
+    fireEvent.click(within(weekGroup).getByRole('button', { name: 'Run' }))
+
+    expect(
+      screen.getByText(
+        'How your moving time and distance for Run added up across all 53 weeks of 2026.',
+      ),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('figure', { name: /^Weekly moving time for Run in 2026\. Peak:/ }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('figure', { name: /^Weekly distance for Run in 2026\. Peak:/ }),
+    ).toBeInTheDocument()
+  })
+
   it('navigates with the keyboard and exits with Escape', async () => {
     await openStory()
 
@@ -140,14 +285,34 @@ describe('story deck', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: "You're a runner at heart." }),
     ).toBeInTheDocument()
-    expect(screen.getByText('3 / 3')).toBeInTheDocument()
 
-    // Space at the end stays on the last slide.
     fireEvent.keyDown(window, { key: 'ArrowRight' })
-    expect(screen.getByText('3 / 3')).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { level: 1, name: /This is how you spent your/ }),
+    ).toBeInTheDocument()
+
+    fireEvent.keyDown(window, { key: 'ArrowRight' })
+    expect(screen.getByRole('heading', { level: 1, name: /was your month\./ })).toBeInTheDocument()
+
+    fireEvent.keyDown(window, { key: 'ArrowRight' })
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Your year, week by week.' }),
+    ).toBeInTheDocument()
+
+    fireEvent.keyDown(window, { key: 'ArrowRight' })
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Your standout days.' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('7 / 7')).toBeInTheDocument()
+
+    // Right/Space at the end stay on the last slide.
+    fireEvent.keyDown(window, { key: 'ArrowRight' })
+    expect(screen.getByText('7 / 7')).toBeInTheDocument()
 
     fireEvent.keyDown(window, { key: 'ArrowLeft' })
-    expect(screen.getByRole('heading', { level: 1, name: /you showed up on/i })).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Your year, week by week.' }),
+    ).toBeInTheDocument()
 
     fireEvent.keyDown(window, { key: 'Home' })
     expect(
@@ -156,7 +321,7 @@ describe('story deck', () => {
 
     fireEvent.keyDown(window, { key: 'End' })
     expect(
-      screen.getByRole('heading', { level: 1, name: "You're a runner at heart." }),
+      screen.getByRole('heading', { level: 1, name: 'Your standout days.' }),
     ).toBeInTheDocument()
 
     fireEvent.keyDown(window, { key: 'Escape' })
@@ -179,6 +344,9 @@ describe('story deck', () => {
     )
 
     goToSlide('Most common activity')
+    expect(screen.getByText(/Most common activity · 2025/)).toBeInTheDocument()
+
+    goToSlide('Top activities')
     fireEvent.click(screen.getByRole('button', { name: /back to dashboard/i }))
     expect(screen.getByRole('button', { name: /play story/i })).toBeInTheDocument()
   })
