@@ -5,12 +5,16 @@
 [![CI](https://github.com/jonaswirth/wrapped/actions/workflows/ci.yml/badge.svg)](https://github.com/jonaswirth/wrapped/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
+> **Disclaimer:** this repository is 100% AI generated. The purpose of this project was to try out [OpenCode](https://opencode.ai/)
+
 **wrapped** is an open-source, browser-only "year in review" for your Strava and Garmin
 activities. Import a CSV export of your activities and turn a year of runs, rides and hikes into a
 story worth sharing — totals, streaks, heatmaps and the moments that stood out.
 
 Everything happens in your browser. There is no backend, no account and no analytics: your CSV is
 parsed on your device and never uploaded anywhere.
+
+**Try it at:** https://jonaswirth.github.io/wrapped/ (Demo data available)
 
 > **Status:** early development (scaffold complete). CSV import lands in the next milestone.
 
@@ -20,7 +24,16 @@ parsed on your device and never uploaded anywhere.
 - **Story mode** — full-screen, animated slides: biggest week, longest activity, streaks, an
   activity calendar, elevation climbed, and more. Slides that need data you don't have are skipped.
 - **Dashboard** — filter by year and activity type, explore charts and the full activity list.
-- **Share cards** — export a slide as an image (planned).
+
+### Story mode
+Revisit your year, story mode guides you through the past year in 7 steps:
+1. Your very first activity of the year
+2. A summary of your active days over the year
+3. Highlighting your most common activity type
+4. A summary of how you spent your time (by activity type)
+5. Highlighting the most active (most time spent) month
+6. Summary of weekly time/distance over the whole year
+7. Highlighting the top three activities (most time, most distance, most elevation)
 
 ### Supported exports
 
@@ -41,5 +54,3 @@ shows a parsed preview to verify the choice.
 - **Motion** — animations (planned)
 - **Vitest + Testing Library** — unit and component tests
 - **oxlint + Prettier** — linting and formatting
-
-## Getting started
