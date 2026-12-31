@@ -20,10 +20,20 @@ export interface ActivityHeatmapProps {
   activities: Activity[]
   year: number
   units: UnitSystem
+  /** Draw the bordered card around the calendar. Defaults to true. */
+  framed?: boolean
+  /** Show the Less → More legend in the footer. Defaults to true. */
+  showLegend?: boolean
 }
 
 /** GitHub-style calendar of active days. Days with more activities glow brighter. */
-export function ActivityHeatmap({ activities, year, units }: ActivityHeatmapProps) {
+export function ActivityHeatmap({
+  activities,
+  year,
+  units,
+  framed = true,
+  showLegend = true,
+}: ActivityHeatmapProps) {
   const yearActivities = useMemo(
     () => activities.filter((activity) => activity.date.getFullYear() === year),
     [activities, year],
@@ -38,7 +48,10 @@ export function ActivityHeatmap({ activities, year, units }: ActivityHeatmapProp
   return (
     <figure
       aria-label={`Activity calendar for ${year}: ${active} active ${active === 1 ? 'day' : 'days'} out of ${totalDays}. Hover a day for details.`}
-      className="m-0 rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:p-5"
+      className={clsx(
+        'm-0',
+        framed && 'rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:p-5',
+      )}
     >
       <figcaption className="sr-only">
         Activity calendar for {year}: {active} active {active === 1 ? 'day' : 'days'} out of{' '}
@@ -103,13 +116,15 @@ export function ActivityHeatmap({ activities, year, units }: ActivityHeatmapProp
         <span>
           {active} active {active === 1 ? 'day' : 'days'} out of {totalDays}
         </span>
-        <span className="flex items-center gap-1">
-          Less
-          {LEVEL_CLASSES.map((levelClass) => (
-            <span key={levelClass} className={clsx('size-2.5 rounded-[3px]', levelClass)} />
-          ))}
-          More
-        </span>
+        {showLegend ? (
+          <span className="flex items-center gap-1">
+            Less
+            {LEVEL_CLASSES.map((levelClass) => (
+              <span key={levelClass} className={clsx('size-2.5 rounded-[3px]', levelClass)} />
+            ))}
+            More
+          </span>
+        ) : null}
       </div>
     </figure>
   )

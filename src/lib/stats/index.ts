@@ -12,6 +12,7 @@ export {
   mostActiveMonth,
   topActivities,
   weeklySummaries,
+  weeklySummariesForRange,
   weeklySummariesForYear,
   type ActivityRanking,
   type MonthSummary,

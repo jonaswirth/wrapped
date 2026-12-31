@@ -18,6 +18,9 @@ import {
   topActivities,
 } from '../../lib/stats'
 import { useActivities } from '../../state/activitiesContext'
+import { ActivityCalendarCard } from './ActivityCalendarCard'
+import { ActivityTable } from './ActivityTable'
+import { WeeklyDistanceCard } from './WeeklyDistanceCard'
 
 const SOURCE_LABELS = {
   garmin: 'Garmin Connect',
@@ -184,7 +187,7 @@ export function Dashboard({ onOpenStory }: DashboardProps) {
         </div>
       </header>
 
-      <main className="relative mx-auto w-full max-w-6xl space-y-8 px-6 py-8 sm:px-10">
+      <main className="relative mx-auto w-full max-w-6xl space-y-6 px-6 py-8 sm:px-10">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-xs font-semibold tracking-[0.2em] text-slate-400 uppercase">
@@ -207,7 +210,10 @@ export function Dashboard({ onOpenStory }: DashboardProps) {
           </p>
         ) : null}
 
-        <section aria-label="Filters" className="space-y-3">
+        <section
+          aria-label="Filters"
+          className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:p-5"
+        >
           <div className="flex flex-wrap items-center gap-2">
             <span className="mr-1 text-xs font-semibold tracking-wider text-slate-500 uppercase">
               Year
@@ -306,6 +312,15 @@ export function Dashboard({ onOpenStory }: DashboardProps) {
                 </div>
               ))}
             </section>
+
+            <ActivityCalendarCard activities={filtered} year={effectiveYear} units={units} />
+
+            <WeeklyDistanceCard
+              activities={filtered}
+              year={effectiveYear}
+              units={units}
+              selectedTypes={effectiveTypes}
+            />
 
             <div className="grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
               <section className="rounded-2xl border border-white/10 bg-white/[0.04] p-5">
@@ -499,6 +514,8 @@ export function Dashboard({ onOpenStory }: DashboardProps) {
                 </ol>
               </section>
             </div>
+
+            <ActivityTable activities={filtered} units={units} />
           </>
         )}
 

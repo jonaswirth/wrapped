@@ -121,13 +121,20 @@ export function weeklySummaries(activities: Activity[]): WeekSummary[] {
 }
 
 /**
- * Every Monday-to-Sunday week that overlaps `year`, zero-filled, chronological.
- * Weeks at the edges may start in the previous year or end in the next one.
+ * Every Monday-to-Sunday week that overlaps the years `firstYear` through `lastYear`, inclusive,
+ * zero-filled, chronological. Weeks at the edges may start before `firstYear` or end after
+ * `lastYear`; activities outside the year range are ignored.
  */
-export function weeklySummariesForYear(activities: Activity[], year: number): WeekSummary[] {
+export function weeklySummariesForRange(
+  activities: Activity[],
+  firstYear: number,
+  lastYear: number,
+): WeekSummary[] {
+  const startYear = Math.min(firstYear, lastYear)
+  const endYear = Math.max(firstYear, lastYear)
   const weeks = new Map<string, WeekSummary>()
-  const cursor = startOfWeek(new Date(year, 0, 1))
-  const lastMonday = startOfWeek(new Date(year, 11, 31))
+  const cursor = startOfWeek(new Date(startYear, 0, 1))
+  const lastMonday = startOfWeek(new Date(endYear, 11, 31))
   while (cursor.getTime() <= lastMonday.getTime()) {
     const start = new Date(cursor)
     weeks.set(toDayKey(start), {
@@ -142,11 +149,20 @@ export function weeklySummariesForYear(activities: Activity[], year: number): We
     cursor.setDate(cursor.getDate() + 7)
   }
   for (const activity of activities) {
-    if (activity.date.getFullYear() !== year) continue
+    const activityYear = activity.date.getFullYear()
+    if (activityYear < startYear || activityYear > endYear) continue
     const week = weeks.get(toDayKey(startOfWeek(activity.date)))
     if (week) accumulate(week, activity)
   }
   return [...weeks.values()]
+}
+
+/**
+ * Every Monday-to-Sunday week that overlaps `year`, zero-filled, chronological.
+ * Weeks at the edges may start in the previous year or end in the next one.
+ */
+export function weeklySummariesForYear(activities: Activity[], year: number): WeekSummary[] {
+  return weeklySummariesForRange(activities, year, year)
 }
 
 /** Week with the most distance; ties break by moving time, then count. */

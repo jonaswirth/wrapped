@@ -7,6 +7,7 @@ import {
   mostActiveMonth,
   topActivities,
   weeklySummaries,
+  weeklySummariesForRange,
   weeklySummariesForYear,
 } from './highlights'
 
@@ -182,6 +183,35 @@ describe('weeklySummariesForYear', () => {
     expect(weeks[1]).toMatchObject({ key: '2026-01-05', count: 1, distanceM: 10000 })
     expect(weeks[0].movingTimeS).toBe(3600)
     expect(weeks.reduce((sum, week) => sum + week.count, 0)).toBe(3)
+  })
+})
+
+describe('weeklySummariesForRange', () => {
+  it('spans multiple years continuously and sums activities from every year in range', () => {
+    const activities = [
+      makeActivity({ date: d(2024, 12, 31), distanceM: 50000 }),
+      makeActivity({ date: d(2025, 12, 31), distanceM: 5000 }),
+      makeActivity({ date: d(2026, 1, 2), distanceM: 7000 }),
+      makeActivity({ date: d(2026, 12, 31), distanceM: 3000 }),
+      makeActivity({ date: d(2027, 1, 1), distanceM: 90000 }),
+    ]
+    const weeks = weeklySummariesForRange(activities, 2025, 2026)
+    // 2025 has 52 Monday weeks; 2026 adds 53 overlapping weeks, sharing the turn-of-year week.
+    expect(weeks[0].start).toEqual(d(2024, 12, 30, 0))
+    expect(weeks.at(-1)?.start).toEqual(d(2026, 12, 28, 0))
+    expect(weeks.every((week) => week.start.getDay() === 1)).toBe(true)
+    const shared = weeks.find((week) => week.key === '2025-12-29')
+    expect(shared).toMatchObject({ count: 2, distanceM: 12000 })
+    // Out-of-range activities are ignored on both ends.
+    expect(weeks.reduce((sum, week) => sum + week.count, 0)).toBe(3)
+    expect(weeks.reduce((sum, week) => sum + week.distanceM, 0)).toBe(15000)
+  })
+
+  it('accepts reversed years and a reversed single-year range matches weeklySummariesForYear', () => {
+    expect(weeklySummariesForRange([], 2026, 2025)).toHaveLength(
+      weeklySummariesForRange([], 2025, 2026).length,
+    )
+    expect(weeklySummariesForRange([], 2026, 2026)).toEqual(weeklySummariesForYear([], 2026))
   })
 })
 
